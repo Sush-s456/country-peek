@@ -1,64 +1,45 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import SearchBar from "../components/SearchBar";
+import SearchBar from "../components/SearchBar";  // ✅ IMPORTANT
+import CountryCard from "../components/CountryCard";
 
 function Home() {
   const [query, setQuery] = useState("");
   const [countries, setCountries] = useState([]);
-  const [filtered, setFiltered] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [allCountries, setAllCountries] = useState([]);
 
-  // FIXED FETCH
   useEffect(() => {
-    fetch("https://restcountries.com/v3.1/all?fields=name,flags,cca3")
-      .then(res => {
-        if (!res.ok) throw new Error("API failed");
-        return res.json();
-      })
-      .then(data => {
-        if (!Array.isArray(data)) throw new Error("Invalid data");
-
+    fetch("https://restcountries.com/v3.1/all?fields=name,flags,population,region,capital,cca3")
+      .then((res) => res.json())
+      .then((data) => {
         setCountries(data);
-        setFiltered(data);
-        setLoading(false);
-      })
-      .catch(err => {
-        console.error(err);
-        setCountries([]);
-        setFiltered([]);
-        setLoading(false);
+        setAllCountries(data);
       });
   }, []);
 
-  // SAFE FILTER
   useEffect(() => {
-    if (!Array.isArray(countries)) return;
+    if (!query) {
+      setCountries(allCountries);
+      return;
+    }
 
-    const result = countries.filter(c =>
+    const filtered = allCountries.filter((c) =>
       c.name.common.toLowerCase().includes(query.toLowerCase())
     );
 
-    setFiltered(result);
-  }, [query, countries]);
+    setCountries(filtered);
+  }, [query, allCountries]);
 
   return (
     <div className="home">
+      <h1 className="home__title">🌎 CountryPeek</h1>
+
+      {/* ✅ THIS LINE IS MISSING IN YOUR APP */}
       <SearchBar query={query} onQueryChange={setQuery} />
 
-      {loading && <p className="status">Loading...</p>}
-
-      {!loading && filtered.length === 0 && (
-        <p className="status">No results</p>
-      )}
-
-      <div className="grid">
-        {Array.isArray(filtered) &&
-          filtered.slice(0, 30).map((c) => (
-            <Link to={`/country/${c.name.common}`} key={c.cca3} className="card">
-              <img src={c.flags.png} alt="" />
-              <h3>{c.name.common}</h3>
-            </Link>
-          ))}
+      <div className="country-list">
+        {countries.map((country) => (
+          <CountryCard key={country.cca3} country={country} />
+        ))}
       </div>
     </div>
   );
