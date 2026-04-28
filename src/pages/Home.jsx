@@ -1,43 +1,34 @@
-import { useState, useEffect } from "react";
-import SearchBar from "../components/SearchBar";  // ✅ IMPORTANT
+import { useState } from "react";
+import useCountries from "../hooks/useCountries";
 import CountryCard from "../components/CountryCard";
+import "../styles/App.css";
 
 function Home() {
-  const [query, setQuery] = useState("");
-  const [countries, setCountries] = useState([]);
-  const [allCountries, setAllCountries] = useState([]);
+  const { countries, loading, error } = useCountries();
+  const [search, setSearch] = useState("");
 
-  useEffect(() => {
-    fetch("https://restcountries.com/v3.1/all?fields=name,flags,population,region,capital,cca3")
-      .then((res) => res.json())
-      .then((data) => {
-        setCountries(data);
-        setAllCountries(data);
-      });
-  }, []);
+  if (loading) return <p className="status">🌍 Loading countries...</p>;
+  if (error) return <p className="status error">❌ {error}</p>;
 
-  useEffect(() => {
-    if (!query) {
-      setCountries(allCountries);
-      return;
-    }
-
-    const filtered = allCountries.filter((c) =>
-      c.name.common.toLowerCase().includes(query.toLowerCase())
-    );
-
-    setCountries(filtered);
-  }, [query, allCountries]);
+  const filtered = (Array.isArray(countries) ? countries : []).filter(
+    (c) =>
+      c.name?.common.toLowerCase().includes(search.toLowerCase())
+  );
 
   return (
     <div className="home">
-      <h1 className="home__title">🌎 CountryPeek</h1>
+      {/* 🔍 Search Bar */}
+      <input
+        type="text"
+        placeholder="Search for a country..."
+        className="search"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
 
-      {/* ✅ THIS LINE IS MISSING IN YOUR APP */}
-      <SearchBar query={query} onQueryChange={setQuery} />
-
-      <div className="country-list">
-        {countries.map((country) => (
+      {/* 🌍 Countries Grid */}
+      <div className="grid">
+        {filtered.map((country) => (
           <CountryCard key={country.cca3} country={country} />
         ))}
       </div>
